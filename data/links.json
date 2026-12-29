@@ -986,5 +986,19 @@
     "note": "首页部分故事前 10 回可免注册试玩；AI 自由续写需登录，超出免费额度可付费。",
     "verified_source": "https://hidaydream.com/faq",
     "editorial_date": "2026-12-26"
+  },
+  {
+    "id": "warfare-1944",
+    "name": "Warfare 1944",
+    "url": "https://www.crazygames.com/cn/game/warfare-1944",
+    "description": "二战题材的经典网页策略游戏。",
+    "category": "在线游戏",
+    "kind": "网站",
+    "source": "curated",
+    "featured": false,
+    "status": "unchecked",
+    "note": "CrazyGames 标注仅支持电脑浏览器。",
+    "verified_source": "https://www.crazygames.com/cn/game/warfare-1944",
+    "editorial_date": "2026-12-29"
   }
 ]
