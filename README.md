@@ -6,13 +6,13 @@ A clean, practical, lightweight web directory for discovering, organizing, and a
 
 [Open WebNav](https://frankwang98.asia/webnav/) · [Browse VidNav](https://frankwang98.asia/VidNav/)
 
-Select Web, Sites, Videos or GitHub and press Enter. Sites filters the local directory. Videos opens VidNav. The last mode persists. Both sites share theme preferences on the same origin. The extension stores its own settings.
+Select Web, Videos or GitHub and press Enter. Search the directory using its own search bar. Videos opens VidNav. The last mode persists. Both sites share theme preferences on the same origin. The extension stores its own settings.
 
 ## Features
 
 - Website search and categorized navigation
 - Local bookmarks and custom links
-- Random website discovery
+- Daily rotating picks from the curated directory and personal projects
 - Light and dark themes with custom backgrounds
 - Responsive layout
 

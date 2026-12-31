@@ -9,7 +9,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `data/links.json` | 公共网址目录 |
-| `data/discovery.json` | 随机探索池 |
+| `data/discovery.json` | 旧版探索池（保留记录，不再参与构建）；每日轮换直接来自 `data/links.json`（排除待确认、内网站点及当前 WebNav 自身） |
 | `toolkit/README.md` | 站长的个人工具记录，独立于公共网址目录 |
 | `index.template.html` | 页面结构与构建占位符 |
 | `scripts/build.py` | 校验数据、转义文本、生成静态首页与 catalog |
