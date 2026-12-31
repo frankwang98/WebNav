@@ -9,6 +9,9 @@ out = root / 'extension-dist'
 if out.exists():
     shutil.rmtree(out)
 shutil.copytree(root / 'dist', out)
+# Website-only visit counters must never run in the new-tab extension.
+shutil.copy2(root / 'index.html', out / 'index.html')
+assert 'hits.sh/' not in (out / 'index.html').read_text(encoding='utf-8')
 shutil.copy2(root / 'extension/manifest.json', out / 'manifest.json')
 for name in ('CNAME', '.nojekyll'):
     (out / name).unlink(missing_ok=True)
