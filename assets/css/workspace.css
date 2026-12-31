@@ -178,3 +178,43 @@ html[data-side="toolkit"] .v3-backdrop{filter:saturate(.35)}
   .hero .search-modes{margin-top:10px}
   .hero .launcher{margin-top:8px}
 }
+
+
+/* Directory: one compact title/action row, secondary operations on demand. */
+.directory{padding-top:24px}
+.directory .directory-heading{align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.directory-heading-title{display:flex;min-width:0;gap:10px;align-items:baseline;flex-wrap:wrap}
+.directory .directory-heading h2{margin:0;font-size:20px}
+.directory .local-tools{margin:0;gap:6px}
+.directory .local-tools button,.directory-menu summary{padding:6px 10px;font-size:12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
+.directory-menu{position:relative}
+.directory-menu summary{cursor:pointer;list-style:none;white-space:nowrap}
+.directory-menu summary::-webkit-details-marker{display:none}
+.directory-menu summary::after{content:" ▾";color:var(--muted)}
+.directory-menu summary:hover,.directory-menu.active-filter summary{color:var(--accent-ink);border-color:var(--accent)}
+.directory-menu-panel{position:absolute;z-index:5;right:0;top:calc(100% + 5px);min-width:132px;max-width:220px;padding:5px;display:grid;gap:4px;border:1px solid var(--border);border-radius:10px;background:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.directory-menu:not([open]) .directory-menu-panel{display:none}
+.directory .directory-menu-panel button{width:100%;text-align:left;white-space:nowrap;border:0;background:transparent;border-radius:6px}
+.directory .directory-menu-panel button:hover{background:var(--soft);color:var(--accent-ink)}
+.directory .directory-search{height:44px;margin-bottom:6px}
+.directory .filters{align-items:center;gap:6px;margin:7px 0 10px}
+.directory .filters .directory-menu summary{font-size:11px;padding:6px 10px;border-radius:100px;color:var(--muted)}
+.directory .card{padding:10px;gap:6px;min-height:0;border-radius:13px}
+.directory .card-top{min-height:32px;gap:6px}
+.directory .card-top .quick-icon,.directory .card-top .monogram{width:28px;height:28px;border-radius:8px}
+.directory .card-top .quick-icon img{width:18px;height:18px}
+.directory .card-top .destination{flex:1;min-width:0}
+.directory .card h3{font-size:13px;line-height:1.3}
+.directory .card .save{width:30px;height:32px;font-size:20px}
+.directory .card>p:not(.note){font-size:12px;line-height:1.45}
+.directory .card-bottom{padding-top:3px}
+.directory .card .badge.review,.directory .card .badge.internal{align-self:flex-start}
+@media(max-width:420px){
+  .directory .directory-heading h2{font-size:18px}
+  .directory-heading-title{gap:5px}
+  .directory .card-top{gap:4px}
+  .directory .card-top .quick-icon,.directory .card-top .monogram{width:23px;height:23px}
+  .directory .card-top .quick-icon img{width:16px;height:16px}
+  .directory .card .save{width:26px;height:30px}
+  .directory .card h3{font-size:12px}
+}

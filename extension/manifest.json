@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WebNav",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Your internet, one calm place.",
   "chrome_url_overrides": {
     "newtab": "index.html"

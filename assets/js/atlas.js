@@ -7,7 +7,6 @@ const search=document.querySelector('#search');
 const webQuery=document.querySelector('#web-query');
 const launcher=document.querySelector('#launcher');
 const cards=[...document.querySelectorAll('.card')];
-const suggestions=document.querySelector('#search-results');
 const quickGrid=document.querySelector('#quick-grid');
 const defaultQuick=[...quickGrid.children].map(link=>link.cloneNode(true));
 if('scrollRestoration' in history)history.scrollRestoration='manual';
@@ -84,46 +83,33 @@ function renderQuick(){
   quickGrid.replaceChildren(...links);
   document.querySelector('#quick-note').textContent=translate('你收藏的网站，随时从这里打开。');
 }
-// Deterministic daily pick in the viewer's local timezone; never opens a site automatically.
-(function initExplore(){
-  const pool=JSON.parse(document.querySelector('#discovery-data').textContent);
-  if(!pool.length)return;
-  const now=new Date(),day=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
-  let seed=0;
-  for(const char of day)seed=(seed*31+char.charCodeAt(0))>>>0;
-  let index=seed%pool.length;
-  function show(){
-    const {url,name,description}=pool[index];
-    document.querySelector('#explore-link').href=url;
-    document.querySelector('#explore-name').textContent=name;
-    document.querySelector('#explore-description').textContent=translate(description);
-    document.querySelector('#explore-icon').replaceWith(Object.assign(iconFor(url,name),{id:'explore-icon'}));
-  }
-  document.addEventListener("webnav-language",show);
-  const next=document.querySelector('#explore-next');next.hidden=pool.length<2;
-  next.addEventListener('click',()=>{
-    index=(index+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;
+// One stable choice per local calendar day; manual cycling never opens a site automatically.
+(function initDailyPicks(){
+  const rotation=JSON.parse(document.querySelector('#discovery-data').textContent);
+  const localDay=()=>{const now=new Date();return Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);};
+  for(const [prefix,pool] of [['project',rotation.projects],['explore',rotation.sites]]){
+    if(!pool.length)continue;
+    let day=localDay(),index=day%pool.length;
+    function show(){
+      const {url,name,description}=pool[index];
+      const label=translate(name);
+      document.querySelector('#'+prefix+'-link').href=url;
+      document.querySelector('#'+prefix+'-name').textContent=label;
+      document.querySelector('#'+prefix+'-description').textContent=translate(description);
+      document.querySelector('#'+prefix+'-icon').replaceWith(Object.assign(iconFor(url,label),{id:prefix+'-icon'}));
+    }
+    function refreshDay(){
+      const current=localDay();if(current===day)return;
+      day=current;index=day%pool.length;show();
+    }
+    document.addEventListener('webnav-language',show);
+    document.addEventListener('visibilitychange',refreshDay);
+    setInterval(refreshDay,30000);
+    const next=document.querySelector('#'+prefix+'-next');next.hidden=pool.length<2;
+    next.addEventListener('click',()=>{index=(index+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;show();});
     show();
-  });
-  show();
+  }
 })();
-function renderSuggestions(){
-  const query=search.value.trim().toLowerCase();
-  suggestions.replaceChildren();
-  if(!query){suggestions.hidden=true;return;}
-  const matches=cards.filter(card=>card.dataset.search.includes(query)).slice(0,6);
-  if(!matches.length){
-    const empty=document.createElement('div');empty.className='suggestion-empty';
-    empty.textContent=translate('没有匹配的网址，切换到 Google 搜索试试。');suggestions.append(empty);
-  }
-  for(const card of matches){
-    const link=document.createElement('a'),name=document.createElement('span'),group=document.createElement('small');
-    link.href=destinationFor(card).href;link.target='_blank';link.rel='noopener noreferrer';
-    name.textContent=labelFor(card);group.textContent=translate(card.dataset.category);
-    link.append(name,group);suggestions.append(link);
-  }
-  suggestions.hidden=false;
-}
 function render(){
   const query=search.value.trim().toLowerCase();let count=0;
   for(const card of cards){
@@ -145,6 +131,11 @@ function render(){
   note.hidden=view!=='saved'&&view!=='review';
   note.textContent=view==='review'?translate('仅代表检查异常，可能涉及登录或网络限制；点击卡片中的“检查说明”查看原因。'):translate('收藏保存在当前浏览器中。');
   document.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===view)));
+  const advanced={featured:['精选','Featured'],apps:['App','Apps'],review:['待确认','Review']};
+  const more=document.querySelector('#filter-more-label');
+  more.textContent=advanced[view]?.[isEnglish()?1:0]||(isEnglish()?'More filters':'更多筛选');
+  document.querySelector('#filter-more').classList.toggle('active-filter',Boolean(advanced[view]));
+  document.querySelector('[data-view="review"]').hidden=!cards.some(card=>card.dataset.status==='review');
   document.querySelectorAll('#categories button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===category)));
 }
 function isWebAddress(value){
@@ -153,7 +144,6 @@ function isWebAddress(value){
 
 const modeLabels={
  web:['网页','Web','搜索 Google，或输入网址…','Search Google or enter a URL','输入网址直接打开，关键词使用 Google 搜索','Open a URL or search Google'],
- sites:['网站','Sites','搜索收录的网站…','Find a saved site','按名称、描述、分类或网址筛选目录','Filter the directory by name, description, category or URL'],
  video:['视频','Videos','搜索视频库…','Search VidNav','在 VidNav 筛选 YouTube 和哔哩哔哩视频','Filter YouTube and Bilibili videos in VidNav'],
  github:['GitHub','GitHub','查找开源项目…','Find open source projects','搜索 GitHub 仓库','Search GitHub repositories']
 };
@@ -161,6 +151,7 @@ let searchMode='web';
 try{
  const savedMode=localStorage.getItem('webnav.searchMode');
  if(Object.hasOwn(modeLabels,savedMode))searchMode=savedMode;
+ else if(savedMode==='sites')localStorage.setItem('webnav.searchMode','web');
 }catch{}
 function refreshSearchMode(){
  const en=root.lang==='en'?1:0;
@@ -183,12 +174,6 @@ refreshSearchMode();
 launcher.addEventListener('submit',event=>{
   event.preventDefault();
   const value=webQuery.value.trim();if(!value)return;
-  if(searchMode==='sites'){
-    view='all';category='全部';search.value=value;render();
-    search.focus({preventScroll:true});suggestions.hidden=true;
-    document.querySelector('#directory').scrollIntoView({block:'start'});
-    return;
-  }
   if(searchMode==='video'){
     const link=document.createElement('a');
     link.href='https://frankwang98.asia/VidNav/#'+new URLSearchParams({q:value.slice(0,120)});
@@ -206,18 +191,14 @@ launcher.addEventListener('submit',event=>{
   const url=isWebAddress(value)?(/^https?:\/\//i.test(value)?value:'https://'+value):'https://www.google.com/search?q='+encodeURIComponent(value);
   window.open(url,'_blank','noopener,noreferrer');
 });
-search.addEventListener('input',()=>{render();renderSuggestions();});
-search.addEventListener('focus',renderSuggestions);
-document.addEventListener('click',event=>{
-  if(!event.target.closest('.directory'))suggestions.hidden=true;
-});
+search.addEventListener('input',render);
 document.querySelector('#categories').addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   category=button.dataset.category;view='all';render();
 });
 document.querySelector('.filters').addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
-  view=button.dataset.view;category='全部';render();
+  view=button.dataset.view;category='全部';document.querySelector('#filter-more').open=false;render();
 });
 document.querySelector('.grid').addEventListener('click',event=>{
   const button=event.target.closest('.save');if(!button)return;
@@ -231,7 +212,7 @@ document.addEventListener('keydown',event=>{
     if (!document.querySelector('#atlas-view').hidden) { event.preventDefault();webQuery.focus(); }
   }
   if(event.key==='Escape'&&document.activeElement===search){
-    search.value='';suggestions.hidden=true;render();
+    search.value='';render();
   }
 });
 window.addEventListener('storage',event=>{
@@ -243,7 +224,8 @@ const personalKey='webatlas:personal:v1';
 let personalLinks=[],editingId=null;
 const baseCards=cards.slice(),dialog=document.querySelector('#link-dialog'),form=document.querySelector('#link-form');
 for(const card of baseCards)card.querySelector('.monogram')?.replaceWith(iconFor(destinationFor(card).href,labelFor(card)));
-document.querySelector('#import-trigger').addEventListener('click',()=>document.querySelector('#import-links').click());
+document.querySelector('#import-trigger').addEventListener('click',()=>{document.querySelector('#directory-manage').open=false;document.querySelector('#import-links').click();});
+document.addEventListener('click',event=>document.querySelectorAll('.directory-menu[open]').forEach(menu=>{if(!menu.contains(event.target))menu.open=false;}));
 function normalizePersonal(value){
   if(!value||typeof value!=='object')throw Error(translate('网址条目格式不正确。'));
   const name=String(value.name||'').trim(),category=String(value.category||'我的网址').trim();
@@ -273,16 +255,16 @@ function rebuildPersonal(){
     Object.assign(card.dataset,{id:item.id,category:item.category,kind:'网站',status:'unchecked',featured:'false',search:(item.name+' '+item.description+' '+item.category+' '+item.url).toLowerCase()});
     const top=document.createElement('div');top.className='card-top';
     const save=document.createElement('button');save.className='save';save.type='button';save.setAttribute('aria-label',(isEnglish()?'Save ':'收藏 ')+item.name);
-    top.append(iconFor(item.url,item.name),save);
+    top.append(iconFor(item.url,item.name));
     const link=document.createElement('a');link.className='destination';link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
     const title=document.createElement('h3');title.textContent=item.name+' ';
     const arrow=document.createElement('span');arrow.className='card-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
-    title.append(arrow);link.append(title);
+    title.append(arrow);link.append(title);top.append(link,save);
     const description=document.createElement('p');description.textContent=item.description;
     const bottom=document.createElement('div');bottom.className='card-bottom';bottom.textContent=item.category==='我的网址'?translate(item.category):translate(item.category)+' · '+translate('我的网址');
     const actions=document.createElement('div');actions.className='personal-actions';
     for(const [action,label] of [['edit','编辑'],['delete','删除']]){const button=document.createElement('button');button.type='button';button.dataset.personalAction=action;button.textContent=translate(label);actions.append(button);}
-    card.append(top,link,description,bottom,actions);grid.append(card);cards.push(card);
+    card.append(top,description,bottom,actions);grid.append(card);cards.push(card);
   }
   const categories=[...new Set(cards.map(card=>card.dataset.category))];
   const nav=document.querySelector('#categories');nav.replaceChildren();
@@ -324,6 +306,7 @@ document.querySelector('.grid').addEventListener('click',event=>{
   else if(confirm(isEnglish()?'Delete “'+item.name+'”? Built-in websites will not be affected.':'删除“'+item.name+'”？默认目录不受影响。')){if(persistPersonal(personalLinks.filter(x=>x.id!==id))){saved.delete(id);try{localStorage.setItem('webatlas:saved',JSON.stringify([...saved]));}catch{}renderQuick();localMessage(translate('已删除个人网址。'));}}
 });
 document.querySelector('#export-links').addEventListener('click',()=>{
+  document.querySelector('#directory-manage').open=false;
   const data={format:'webatlas',version:1,links:personalLinks,saved:[...saved]};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='webatlas-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
